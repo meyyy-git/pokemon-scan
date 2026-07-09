@@ -1,0 +1,71 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>Panel Kontrol</title>
+<style>
+  body { margin: 0; background: #12141e; color: #fff; font-family: "Segoe UI", sans-serif; padding: 16px; }
+  h3 { margin: 12px 0 8px; color: #9aa4c0; font-weight: 600; }
+  #cam { width: 100%; max-width: 640px; border-radius: 10px; display: block; }
+  #current { display: flex; gap: 14px; align-items: center; min-height: 60px; }
+  #current img { width: 90px; border-radius: 8px; }
+  #candidates { display: flex; gap: 10px; flex-wrap: wrap; }
+  .cand { background: #1e2233; border: 1px solid #333a55; border-radius: 10px; padding: 8px;
+          cursor: pointer; text-align: center; width: 120px; font-size: 12px; }
+  .cand:hover { border-color: #ffd54d; }
+  .cand img { width: 100px; border-radius: 6px; }
+  button { background: #c0392b; color: #fff; border: 0; border-radius: 8px;
+           padding: 10px 18px; font-size: 15px; cursor: pointer; margin-top: 8px; }
+  .dist { color: #9aa4c0; }
+</style>
+</head>
+<body>
+<h3>Kamera scan
+  <select id="camsel" style="margin-left:10px;background:#1e2233;color:#fff;border:1px solid #333a55;border-radius:6px;padding:4px 8px;"></select>
+</h3>
+<img id="cam" src="/debug" alt="debug stream">
+
+<h3>Sedang tampil</h3>
+<div id="current">—</div>
+<button onclick="fetch('/api/dismiss',{method:'POST'})">Dismiss overlay</button>
+
+<h3>Kandidat (klik untuk koreksi)</h3>
+<div id="candidates">—</div>
+
+<script>
+function render(s) {
+  const cur = document.getElementById("current");
+  cur.innerHTML = s.card
+    ? `<img src="${s.card.img}"><div><b>${s.card.name}</b><br>${s.card.set} · ${s.card.localId}</div>`
+    : "—";
+  const box = document.getElementById("candidates");
+  box.innerHTML = "";
+  for (const c of s.candidates) {
+    const d = document.createElement("div");
+    d.className = "cand";
+    d.innerHTML = `<img src="${c.img}"><br>${c.name}<br><span class="dist">jarak ${c.dist}</span>`;
+    d.onclick = () => fetch("/api/select/" + c.idx, { method: "POST" });
+    box.appendChild(d);
+  }
+}
+fetch("/api/cameras").then(r => r.json()).then(d => {
+  const s = document.getElementById("camsel");
+  for (const i of d.available) {
+    const o = document.createElement("option");
+    o.value = i;
+    o.textContent = "Kamera " + i;
+    if (i === d.current) o.selected = true;
+    s.appendChild(o);
+  }
+  s.onchange = () => fetch("/api/camera/" + s.value, { method: "POST" });
+});
+
+function connect() {
+  const ws = new WebSocket("ws://" + location.host + "/ws");
+  ws.onmessage = e => render(JSON.parse(e.data));
+  ws.onclose = () => setTimeout(connect, 1500);
+}
+connect();
+</script>
+</body>
+</html>

@@ -1,0 +1,5 @@
+# Index & gambar kartu — di-regenerate dengan: python setup_index.py + patch_id_official.py
+data/
+
+__pycache__/
+*.pyc

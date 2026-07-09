@@ -1,0 +1,8 @@
+opencv-python
+imagehash
+pillow
+numpy
+fastapi
+uvicorn
+websockets
+httpx

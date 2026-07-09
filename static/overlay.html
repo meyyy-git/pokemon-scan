@@ -1,0 +1,56 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>Overlay</title>
+<style>
+  body { margin: 0; background: transparent; overflow: hidden; font-family: "Segoe UI", sans-serif; }
+  #panel {
+    position: absolute; right: 40px; bottom: 40px; width: 340px;
+    background: rgba(12, 14, 24, .88); border-radius: 18px; padding: 18px;
+    color: #fff; text-align: center;
+    box-shadow: 0 8px 40px rgba(0,0,0,.6);
+    transform: translateX(420px); transition: transform .35s ease;
+  }
+  #panel.show { transform: translateX(0); }
+  #img { width: 260px; border-radius: 12px; display: block; margin: 0 auto 12px; }
+  #name { font-size: 24px; font-weight: 700; }
+  #set { font-size: 14px; color: #9aa4c0; margin-top: 2px; }
+  #price { font-size: 20px; font-weight: 600; color: #ffd54d; margin-top: 10px; }
+  #idr { font-size: 14px; color: #b9c3dd; margin-top: 2px; }
+</style>
+</head>
+<body>
+<div id="panel">
+  <img id="img" alt="">
+  <div id="name"></div>
+  <div id="set"></div>
+  <div id="price"></div>
+  <div id="idr"></div>
+</div>
+<script>
+const panel = document.getElementById("panel");
+const fmtUsd = v => "$" + v.toFixed(2);
+const fmtIdr = v => "Rp" + v.toLocaleString("id-ID");
+const range = (lo, hi, f) => lo === hi ? f(lo) : f(lo) + " – " + f(hi);
+
+function render(card) {
+  if (!card) { panel.classList.remove("show"); return; }
+  document.getElementById("img").src = card.img;
+  document.getElementById("name").textContent = card.name;
+  document.getElementById("set").textContent = card.set + " · " + card.localId;
+  const p = card.price;
+  document.getElementById("price").textContent = p ? range(p.usd_low, p.usd_high, fmtUsd) : "";
+  document.getElementById("idr").textContent = p && p.idr_low ? range(p.idr_low, p.idr_high, fmtIdr) : "";
+  panel.classList.add("show");
+}
+
+function connect() {
+  const ws = new WebSocket("ws://" + location.host + "/ws");
+  ws.onmessage = e => render(JSON.parse(e.data).card);
+  ws.onclose = () => setTimeout(connect, 1500);
+}
+connect();
+</script>
+</body>
+</html>
